@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hhbar"
+dynamic = ["version"]
+description = "A text-only progress bar with no dependencies"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE.txt"]
+authors = [{ name = "Henrik Hanssen", email = "henrik.hanssen@gmail.com" }]
+requires-python = ">=3.9"
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/rhedak/hhbar"
+
+[tool.setuptools]
+py-modules = ["hhbar"]
+
+[tool.setuptools.dynamic]
+version = { attr = "hhbar.__version__" }
