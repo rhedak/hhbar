@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hhbar: a text-only progress bar with no dependencies</title>
+<meta name="description" content="A text-only progress bar for Python in one file, with no dependencies.">
+<style>
+:root { --bg:#fff; --fg:#1c1e21; --muted:#5f6670; --code:#f4f5f7; --line:#e2e4e8; --link:#0b63c4; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0f1115; --fg:#e6e8eb; --muted:#9aa1ab; --code:#181b21; --line:#2a2e36; --link:#6cb0ff; }
+}
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, sans-serif; }
+main { max-width:46rem; margin:0 auto; padding:2.5rem 1.25rem 4rem; }
+h1 { font-size:2.4rem; margin:0; }
+h2 { margin-top:2.8rem; border-bottom:1px solid var(--line); padding-bottom:.3rem; }
+h3 { margin-top:2rem; }
+a { color:var(--link); }
+.lead, nav { color:var(--muted); }
+pre, code { font-family:ui-monospace, Menlo, Consolas, monospace; }
+pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:.9rem 1rem; overflow-x:auto;
+      line-height:1.45; font-size:.88rem; }
+:not(pre) > code { background:var(--code); border-radius:4px; padding:.1rem .3rem; font-size:.9em; }
+.output { border-style:dashed; color:var(--muted); }
+.table { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:.95rem; }
+th, td { text-align:left; vertical-align:top; padding:.4rem .6rem; border-bottom:1px solid var(--line); }
+button { font:inherit; padding:.35rem .9rem; border:1px solid var(--line); border-radius:6px; background:var(--code);
+         color:var(--fg); cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+<h1>hhbar</h1>
+<p class="lead">A text-only progress bar for Python. One file, standard library only.</p>
+<nav>
+  <a href="#install">Install</a> · <a href="#examples">Examples</a> · <a href="#api">API</a> ·
+  <a href="https://github.com/rhedak/hhbar">GitHub</a> · <a href="https://pypi.org/project/hhbar/">PyPI</a>
+</nav>
+
+<pre id="demo" aria-label="animated demo of the progress bar">working: |__________  0.00%__________|</pre>
+<button id="replay" type="button">Replay demo</button>
+
+<h2 id="install">Install</h2>
+<pre><code>pip install hhbar</code></pre>
+<p>Or copy <a href="https://github.com/rhedak/hhbar/blob/master/hhbar.py"><code>hhbar.py</code></a> into your
+project. It needs Python 3.9 or newer and nothing else.</p>
+
+<h2 id="examples">Examples</h2>
+
+<h3>A loop</h3>
+<p>Call <code>progressbar(i, i_max)</code> inside the loop. It redraws the same line each time. To show 100% and keep
+the bar on screen, make one more call after the loop with <code>persist=True</code>.</p>
+<pre><code>from time import sleep
+from hhbar import progressbar
+
+n = 200
+for i in range(n):
+    progressbar(i, n)
+    sleep(.02)  # your work here
+progressbar(n, n, persist=True)</code></pre>
+
+<h3>Shorter bars</h3>
+<p><code>p_step</code> is the number of percent per block, so a larger value gives a shorter bar. The default of 1
+is 100 blocks wide; these examples use 5.</p>
+<pre><code>progressbar(50, 200, p_step=5)
+progressbar(150, 200, p_step=5)</code></pre>
+<pre class="output">|=====_____ 25.00%__________|
+|========== 75.00%=====_____|</pre>
+
+<h3>Elapsed and remaining time</h3>
+<p>The timer starts when <code>i</code> is 0. After half a second, at a quarter of the way:</p>
+<pre><code>progressbar(1, 4, p_step=5, mode='elapsed')    # elapsed / estimated total
+progressbar(1, 4, p_step=5, mode='remaining')  # estimated time left</code></pre>
+<pre class="output">|=====_____0:00:00.5 / 0:00:02.0__________|
+|=====_____-0:00:01.5__________|</pre>
+
+<h3>Your own look</h3>
+<pre><code>progressbar(3, 4, p_step=5, print_prefix='loading', symbol='#', empty_symbol='.')
+progressbar(3, 4, p_step=5, mid=' 3 of 4 ')</code></pre>
+<pre class="output">loading: |########## 75.00%#####.....|
+|========== 3 of 4 =====_____|</pre>
+
+<h3>Nested loops</h3>
+<p><code>progressbar</code> has one timer. If two loops need their own, create a <code>ProgressBar</code> for
+each.</p>
+<pre><code>from hhbar import ProgressBar
+
+outer, inner = ProgressBar(), ProgressBar()
+for i in range(3):
+    outer(i, 3, mode='elapsed')
+    print()
+    for j in range(100):
+        inner(j, 100, mode='remaining')</code></pre>
+
+<h3>Status lines with tprint</h3>
+<p><code>tprint</code> prints a line that the next <code>tprint</code> overwrites.</p>
+<pre><code>from hhbar import tprint
+
+tprint('loading...')
+tprint('cleaning...')  # replaces the line above
+tprint('done')
+tprint()               # clears the line</code></pre>
+
+<h3>Writing somewhere else</h3>
+<p>Extra keyword arguments go to <code>print</code>, so <code>file=</code> works. <code>printf=</code> replaces the
+print function altogether.</p>
+<pre><code>import sys
+from hhbar import progressbar
+
+progressbar(1, 4, file=sys.stderr)
+
+bars = []
+progressbar(1, 4, printf=bars.append)  # collect the bar as a string</code></pre>
+
+<h2 id="api">API</h2>
+
+<h3 id="progressbar"><code>progressbar(i=1, i_max=1, symbol='=', empty_symbol='_', mid=None, mode='perc',
+print_prefix='', p_step=1, printf=tprint, persist=False, **kwargs)</code></h3>
+<p>Draws the bar for iteration <code>i</code> of <code>i_max</code> and returns <code>None</code>.</p>
+<div class="table"><table>
+<tr><th>Parameter</th><th>Meaning</th></tr>
+<tr><td><code>i</code></td><td>Current iteration. 0 restarts the timer.</td></tr>
+<tr><td><code>i_max</code></td><td>Number of iterations. 0 counts as done.</td></tr>
+<tr><td><code>symbol</code></td><td>Character for finished blocks.</td></tr>
+<tr><td><code>empty_symbol</code></td><td>Character for unfinished blocks.</td></tr>
+<tr><td><code>mid</code></td><td>Text for the middle of the bar. Overrides <code>mode</code>.</td></tr>
+<tr><td><code>mode</code></td><td><code>'perc'</code>, <code>'elapsed'</code> or <code>'remaining'</code>. Anything
+else raises <code>ValueError</code>.</td></tr>
+<tr><td><code>print_prefix</code></td><td>Text in front of the bar. A colon is added if it has none.</td></tr>
+<tr><td><code>p_step</code></td><td>Percent per block.</td></tr>
+<tr><td><code>printf</code></td><td>Function that receives the finished bar.</td></tr>
+<tr><td><code>persist</code></td><td>Start a new line once <code>i == i_max</code>, so the bar stays.</td></tr>
+<tr><td><code>**kwargs</code></td><td>Passed to <code>printf</code>.</td></tr>
+</table></div>
+
+<h3 id="tprint"><code>tprint(*args, sep=' ', r_loc='front', **kwargs)</code></h3>
+<p>Like <code>print</code>, but the next <code>tprint</code> overwrites the output. Without arguments it clears the
+line.</p>
+<div class="table"><table>
+<tr><th>Parameter</th><th>Meaning</th></tr>
+<tr><td><code>*args</code></td><td>What to print.</td></tr>
+<tr><td><code>sep</code></td><td>Separator between arguments.</td></tr>
+<tr><td><code>r_loc</code></td><td>Where the carriage return goes: <code>'front'</code> or <code>'end'</code>. Some
+consoles clear the line on a trailing carriage return, so keep <code>'front'</code> there. Anything else raises
+<code>ValueError</code>.</td></tr>
+<tr><td><code>**kwargs</code></td><td>Passed to <code>print</code>. <code>flush</code> defaults to
+<code>True</code>.</td></tr>
+</table></div>
+
+<h3 id="ProgressBar"><code>ProgressBar()</code></h3>
+<p>A progress bar with its own timer, which starts when the object is created. Call the object with the same
+parameters as <code>progressbar</code>. <code>progressbar</code> itself is a ready-made instance.</p>
+<p><code>reset()</code> restarts the timer.</p>
+</main>
+<script>
+// a browser imitation of progressbar(i, 100, p_step=5, print_prefix='working')
+const demo = document.getElementById('demo');
+let timer;
+function bar(p) {
+  const half = done => {
+    const blocks = Math.min(10, Math.ceil(Math.max(0, done) / 5));
+    return '='.repeat(blocks) + '_'.repeat(10 - blocks);
+  };
+  return 'working: |' + half(p) + p.toFixed(2).padStart(6) + '%' + half(p - 50) + '|';
+}
+function play() {
+  clearInterval(timer);
+  let p = 0;
+  timer = setInterval(() => {
+    demo.textContent = bar(p);
+    if (p++ === 100) clearInterval(timer);
+  }, 40);
+}
+document.getElementById('replay').addEventListener('click', play);
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+</script>
+</body>
+</html>

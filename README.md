@@ -2,6 +2,8 @@
 
 A text-only progress bar in one file, with no dependencies.
 
+Examples and API reference: <https://rhedak.github.io/hhbar/>
+
 ```bash
 pip install hhbar
 ```
